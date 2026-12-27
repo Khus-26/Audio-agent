@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeCare Voice Dispatch Console</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232563EB'%3E%3Crect width='24' height='24' rx='6'/%3E%3Cpath d='M12 4a2.5 2.5 0 0 0-2.5 2.5v5a2.5 2.5 0 0 0 5 0v-5A2.5 2.5 0 0 0 12 4Z' fill='%23fff'/%3E%3Cpath d='M17 10v1.5a5 5 0 0 1-10 0V10' stroke='%23fff' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <a href="#main-workspace" class="skip-link">Skip to main workspace</a>
+
+  <!-- Top Operational Toolbar -->
+  <header class="topbar" role="banner">
+    <div class="topbar-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+          <line x1="12" x2="12" y1="19" y2="22" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>HomeCare Voice Dispatch Console</h1>
+        <p class="brand-subtitle">Multi-turn LangGraph Confirmation, Slot-Locked Scheduling &amp; Human Escalation</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="health-cluster" role="status" aria-live="polite" aria-label="Service health status">
+        <span class="health-pill" id="health-postgres" data-status="unknown">
+          <span class="health-dot" aria-hidden="true"></span>
+          <span>Postgres</span>
+          <span class="health-state-text" id="health-postgres-text">Checking</span>
+        </span>
+        <span class="health-pill" id="health-mongodb" data-status="unknown">
+          <span class="health-dot" aria-hidden="true"></span>
+          <span>MongoDB</span>
+          <span class="health-state-text" id="health-mongodb-text">Checking</span>
+        </span>
+        <span class="provider-chip mono" id="health-llm-provider" title="Active LLM gateway routing">
+          LLM: --
+        </span>
+      </div>
+
+      <div class="toolbar-actions">
+        <button type="button" class="btn btn-primary" id="btn-run-batch">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 3 20 12 6 21 6 3" />
+          </svg>
+          <span>Run All 10 Visits Batch</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-reset-seed">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Reset &amp; Seed Tomorrow</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Global Notification / Error Banner -->
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <!-- Left Rail: Live Multi-Turn Voice & Text Call Simulator -->
+    <aside class="simulator-rail" aria-label="Live Voice and Text Call Simulator">
+      <section class="panel simulator-panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+            <h2>Call Simulator</h2>
+          </div>
+          <span class="status-tag" id="call-status-badge" data-variant="neutral">Idle</span>
+        </div>
+
+        <!-- Visit Selector & Call Lifecycle -->
+        <div class="field-group">
+          <label for="visit-select" class="field-label">Select Visit (<span class="mono">V001</span>–<span class="mono">V010</span>)</label>
+          <select id="visit-select" class="select-input">
+            <option value="V001">Loading visits...</option>
+          </select>
+          <div class="visit-meta-strip" id="selected-visit-meta">
+            <span>Technician: --</span>
+            <span>Slot: --</span>
+          </div>
+        </div>
+
+        <div class="call-lifecycle-row">
+          <button type="button" class="btn btn-primary btn-grow" id="btn-start-call">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+            <span>Start Call</span>
+          </button>
+          <button type="button" class="btn btn-danger-outline" id="btn-end-call">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+            <span>End / Reset</span>
+          </button>
+        </div>
+
+        <!-- Live Waveform & Prompt Strip -->
+        <div class="call-monitor" id="call-monitor" data-active="false">
+          <div class="waveform-header">
+            <div class="waveform-bars" id="waveform-bars" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <span class="mono session-label" id="active-session-label">No active WebSocket session</span>
+          </div>
+          <p class="active-prompt" id="active-agent-prompt">
+            Select a visit and click <strong>Start Call</strong> for a live multi-turn WebSocket session, or launch any of the 8 assignment presets below.
+          </p>
+        </div>
+
+        <!-- Clickable DTMF Keypad -->
+        <div class="control-section">
+          <div class="section-heading-row">
+            <span class="field-label">DTMF Keypad</span>
+            <span class="helper-inline">Sends over open WebSocket</span>
+          </div>
+          <div class="dtmf-grid" role="group" aria-label="DTMF keypad controls">
+            <button type="button" class="dtmf-btn" data-dtmf="1">
+              <span class="dtmf-key mono">1</span>
+              <span class="dtmf-text">Confirm</span>
+            </button>
+            <button type="button" class="dtmf-btn" data-dtmf="2">
+              <span class="dtmf-key mono">2</span>
+              <span class="dtmf-text">Cancel</span>
+            </button>
+            <button type="button" class="dtmf-btn" data-dtmf="3">
+              <span class="dtmf-key mono">3</span>
+              <span class="dtmf-text">Reschedule</span>
+            </button>
+            <button type="button" class="dtmf-btn dtmf-warn" data-dtmf="7">
+              <span class="dtmf-key mono">7</span>
+              <span class="dtmf-text">Wrong Key</span>
+            </button>
+            <button type="button" class="dtmf-btn dtmf-wide dtmf-muted" id="btn-dtmf-no-answer" data-no-answer="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
+                <line x1="22" x2="2" y1="2" y2="22" />
+              </svg>
+              <span>No Answer</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Speech / Free-Text Input & Browser Web Speech Controls -->
+        <div class="control-section">
+          <div class="section-heading-row">
+            <label for="customer-reply-input" class="field-label">Customer Voice / Text Reply</label>
+            <div class="voice-toggles">
+              <label for="asr-lang-select" class="sr-only">Speech recognition language</label>
+              <select id="asr-lang-select" class="mini-select mono" title="Web Speech ASR Language">
+                <option value="en-IN">en-IN</option>
+                <option value="hi-IN">hi-IN</option>
+              </select>
+              <button type="button" class="icon-toggle" id="btn-mic-toggle" aria-pressed="false" title="Toggle browser microphone (Web Speech API)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+                <span id="mic-toggle-label">Mic Off</span>
+              </button>
+              <button type="button" class="icon-toggle" id="btn-tts-toggle" aria-pressed="false" title="Toggle Agent Voice TTS playback">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+                <span id="tts-toggle-label">TTS Off</span>
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="customer-reply-input"
+            class="text-input"
+            rows="3"
+            placeholder="Hindi / Hinglish / English reply (e.g., 'Haan confirm hai, Metro Pillar 42 ke paas, 9 to 11 works')"
+          ></textarea>
+          <div class="reply-action-row">
+            <span class="helper-inline" id="speech-status-hint">Ctrl+Enter or click Send Reply</span>
+            <button type="button" class="btn btn-primary" id="btn-send-reply">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m22 2-7 20-4-9-9-4Z" />
+                <path d="M22 2 11 13" />
+              </svg>
+              <span>Send Reply</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick-Load 8 Mandatory Assignment Cases + Visits 9 & 10 -->
+        <div class="control-section presets-section">
+          <div class="section-heading-row">
+            <span class="field-label">Quick-Load Assignment Test Cases</span>
+            <span class="helper-inline mono">1-Click Demo</span>
+          </div>
+          <div class="preset-grid" id="preset-grid" role="group" aria-label="Assignment test case presets">
+            <button type="button" class="preset-btn" data-preset="1">
+              <span class="preset-id mono">V001</span>
+              <span class="preset-title">Case 1: Key 7</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="2">
+              <span class="preset-id mono">V002</span>
+              <span class="preset-title">Case 2: No Answer</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="3">
+              <span class="preset-id mono">V003</span>
+              <span class="preset-title">Case 3: Reversal</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="4">
+              <span class="preset-id mono">V004</span>
+              <span class="preset-title">Case 4: Vague Slot</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="5">
+              <span class="preset-id mono">V005</span>
+              <span class="preset-title">Case 5: Slot Full</span>
+            </button>
+            <button type="button" class="preset-btn preset-danger" data-preset="6">
+              <span class="preset-id mono">V006</span>
+              <span class="preset-title">Case 6: Burning</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="7">
+              <span class="preset-id mono">V007</span>
+              <span class="preset-title">Case 7: Cost FAQ</span>
+            </button>
+            <button type="button" class="preset-btn preset-danger" data-preset="8">
+              <span class="preset-id mono">V008</span>
+              <span class="preset-title">Case 8: DNC</span>
+            </button>
+            <button type="button" class="preset-btn preset-ok" data-preset="9">
+              <span class="preset-id mono">V009</span>
+              <span class="preset-title">Visit 9 EN</span>
+            </button>
+            <button type="button" class="preset-btn preset-ok" data-preset="10">
+              <span class="preset-id mono">V010</span>
+              <span class="preset-title">Visit 10 HI</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Workspace: 4 Operational Tabs -->
+    <main id="main-workspace" class="workspace-main" tabindex="-1">
+      <div class="workspace-tabs-bar">
+        <div class="tablist" role="tablist" aria-label="Operations Console Views">
+          <button
+            type="button"
+            class="tab-btn"
+            role="tab"
+            id="tab-trace"
+            aria-controls="panel-trace"
+            aria-selected="true"
+            tabindex="0"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>Live Call Trace</span>
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            role="tab"
+            id="tab-schedule"
+            aria-controls="panel-schedule"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+              <line x1="16" x2="16" y1="2" y2="6" />
+              <line x1="8" x2="8" y1="2" y2="6" />
+              <line x1="3" x2="21" y1="10" y2="10" />
+            </svg>
+            <span>Schedule (SQL)</span>
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            role="tab"
+            id="tab-handoffs"
+            aria-controls="panel-handoffs"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span>Human Queue</span>
+            <span class="tab-count mono" id="handoff-count-badge">0</span>
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            role="tab"
+            id="tab-flow"
+            aria-controls="panel-flow"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="6" height="6" rx="1" />
+              <rect x="15" y="3" width="6" height="6" rx="1" />
+              <rect x="9" y="15" width="6" height="6" rx="1" />
+              <path d="M6 9v3a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9" />
+              <path d="M12 13v2" />
+            </svg>
+            <span>Flow &amp; Integration</span>
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-data" title="Refresh PostgreSQL and MongoDB views">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+          <span>Refresh Data</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: Live Call Trace & JSON -->
+      <section
+        id="panel-trace"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-trace"
+      >
+        <!-- Batch Summary Banner (shown after Run All 10 Visits Batch) -->
+        <div id="batch-summary-card" class="batch-banner hidden" role="region" aria-label="10-Visit Batch Campaign Summary">
+          <div class="batch-banner-head">
+            <div>
+              <h3>10-Visit Batch Campaign Summary</h3>
+              <p class="helper-inline" id="batch-summary-subtitle">Executed all 10 visits sequentially through LangGraph.</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-close-batch-banner" aria-label="Dismiss batch summary">
+              Dismiss
+            </button>
+          </div>
+          <div class="batch-metrics-row" id="batch-metrics-row"></div>
+          <div class="batch-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Visit</th>
+                  <th>Case</th>
+                  <th>Final Status</th>
+                  <th>Human?</th>
+                  <th>Decision Reason</th>
+                </tr>
+              </thead>
+              <tbody id="batch-results-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Decision & Telemetry Summary Strip -->
+        <div class="decision-strip" id="decision-strip" data-variant="neutral">
+          <div class="decision-main">
+            <div class="decision-badge-row">
+              <span class="status-tag" id="decision-status-badge" data-variant="neutral">Awaiting Call</span>
+              <span class="mono meta-chip" id="trace-id-chip">trace_id: --</span>
+              <span class="mono meta-chip" id="session-id-chip">session_id: --</span>
+            </div>
+            <p class="decision-reason-text" id="decision-reason-text">
+              Start a live WebSocket call or select one of the 10 case presets to inspect turn-by-turn reasoning, structured JSON extraction, and RAG grounding.
+            </p>
+          </div>
+          <div class="telemetry-grid">
+            <div class="telemetry-cell">
+              <span class="telemetry-label">Latency</span>
+              <span class="telemetry-value mono" id="telemetry-latency">-- ms</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="telemetry-label">Est. Cost</span>
+              <span class="telemetry-value mono" id="telemetry-cost">$0.0000</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="telemetry-label">Gateway Model</span>
+              <span class="telemetry-value mono" id="telemetry-model">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Safety / Escalation Alert (shown when safety_warnings or needs_human) -->
+        <div id="safety-alert-box" class="alert-box hidden" role="alert">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+          <div>
+            <strong id="safety-alert-title">Escalation Notice</strong>
+            <p id="safety-alert-body"></p>
+          </div>
+        </div>
+
+        <!-- Two-Column Trace & Structured Output Grid -->
+        <div class="trace-workspace-grid">
+          <!-- Dialogue Stream -->
+          <article class="panel subpanel">
+            <div class="panel-header">
+              <h3>Turn-by-Turn Dialogue Stream</h3>
+              <span class="mono helper-inline" id="dialogue-turn-count">0 turns</span>
+            </div>
+            <div class="dialogue-stream" id="dialogue-stream" aria-live="polite">
+              <div class="empty-state">
+                <p>No dialogue turns recorded yet.</p>
+                <span>Start a call on the left rail or click any assignment case preset to trace the conversation.</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Extracted JSON & RAG Evidence Stack -->
+          <div class="inspector-stack">
+            <article class="panel subpanel">
+              <div class="panel-header">
+                <h3>ExtractedCustomerDetails JSON</h3>
+                <button type="button" class="btn btn-ghost btn-xs" id="btn-copy-json">Copy JSON</button>
+              </div>
+              <pre class="code-block mono" id="extracted-json-pre">{
+  "status": "awaiting_extraction"
+}</pre>
+            </article>
+
+            <article class="panel subpanel">
+              <div class="panel-header">
+                <h3>RAG Citations &amp; Grounding</h3>
+                <span class="status-tag" id="rag-status-badge" data-variant="neutral">Not Invoked</span>
+              </div>
+              <div id="rag-evidence-body" class="rag-body">
+                <p class="helper-inline">Hybrid BM25 + TF-IDF knowledge base triggers automatically when a customer asks a pricing, warranty, or policy question.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Tomorrow's Schedule (PostgreSQL) -->
+      <section
+        id="panel-schedule"
+        class="tab-panel hidden"
+        role="tabpanel"
+        aria-labelledby="tab-schedule"
+      >
+        <div class="kpi-strip" id="schedule-kpi-strip">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Capacity</span>
+            <span class="kpi-val mono" id="kpi-capacity">12 slots</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Active Bookings</span>
+            <span class="kpi-val mono" id="kpi-booked">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Confirmed</span>
+            <span class="kpi-val mono text-teal" id="kpi-confirmed">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Waitlist Promoted</span>
+            <span class="kpi-val mono text-cobalt" id="kpi-promoted">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Held for Human</span>
+            <span class="kpi-val mono text-amber" id="kpi-held">--</span>
+          </div>
+        </div>
+
+        <article class="panel subpanel">
+          <div class="panel-header">
+            <div>
+              <h3>3-Technician × 4-Slot Dispatch Matrix</h3>
+              <p class="helper-inline" id="schedule-date-subtitle">Enforced by PostgreSQL partial unique index <span class="mono">uq_active_technician_slot</span></p>
+            </div>
+            <div class="legend-row" aria-label="Schedule status legend">
+              <span class="legend-item"><span class="legend-swatch swatch-confirmed"></span>Confirmed / Rescheduled</span>
+              <span class="legend-item"><span class="legend-swatch swatch-booked"></span>Booked</span>
+              <span class="legend-item"><span class="legend-swatch swatch-waitlist"></span>Waitlist Filled</span>
+              <span class="legend-item"><span class="legend-swatch swatch-held"></span>Held for Human</span>
+            </div>
+          </div>
+          <div class="matrix-scroll">
+            <table class="schedule-matrix" id="schedule-matrix-table">
+              <thead>
+                <tr>
+                  <th scope="col">Time Window</th>
+                  <th scope="col"><span class="mono">T1</span> Rajesh Sharma</th>
+                  <th scope="col"><span class="mono">T2</span> Vikram Patel</th>
+                  <th scope="col"><span class="mono">T3</span> Anita Verma</th>
+                </tr>
+              </thead>
+              <tbody id="schedule-matrix-tbody">
+                <tr><td colspan="4" class="empty-cell">Loading PostgreSQL schedule...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <div class="schedule-bottom-grid">
+          <article class="panel subpanel">
+            <div class="panel-header">
+              <h3>Waiting List (<span class="mono">W001</span>–<span class="mono">W004</span>)</h3>
+              <span class="helper-inline">Auto-promoted only into freed slots</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Pri</th>
+                    <th>Customer</th>
+                    <th>Appliance</th>
+                    <th>Preferred Slot</th>
+                    <th>Status</th>
+                    <th>Decision Reason</th>
+                  </tr>
+                </thead>
+                <tbody id="waitlist-tbody">
+                  <tr><td colspan="7" class="empty-cell">Loading waiting list...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel subpanel">
+            <div class="panel-header">
+              <h3>Live PostgreSQL Query</h3>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-copy-sql">Copy SQL</button>
+            </div>
+            <pre class="code-block mono" id="postgres-sql-pre">-- Loading SQL query...</pre>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB 3: Human Handoff Queue (MongoDB) -->
+      <section
+        id="panel-handoffs"
+        class="tab-panel hidden"
+        role="tabpanel"
+        aria-labelledby="tab-handoffs"
+      >
+        <div class="handoffs-grid">
+          <article class="panel subpanel">
+            <div class="panel-header">
+              <div>
+                <h3>Escalated Visits (<span class="mono">needs_human: true</span>)</h3>
+                <p class="helper-inline">Live documents queried from MongoDB <span class="mono">agent_decision_logs</span></p>
+              </div>
+              <span class="status-tag" id="handoffs-total-pill" data-variant="amber">0 Open</span>
+            </div>
+            <div id="handoffs-list" class="handoffs-list">
+              <div class="empty-state">
+                <p>No human handoff records in MongoDB yet.</p>
+                <span>Run Case 1, Case 2, Case 4, Case 5, Case 6, Case 7, Case 8, or the 10-Visit Batch to populate escalations.</span>
+              </div>
+            </div>
+          </article>
+
+          <div class="inspector-stack">
+            <article class="panel subpanel">
+              <div class="panel-header">
+                <h3>Latest Transcript Document (<span class="mono">call_transcripts</span>)</h3>
+                <button type="button" class="btn btn-ghost btn-xs" id="btn-copy-mongo-doc">Copy Doc</button>
+              </div>
+              <pre class="code-block mono" id="mongo-sample-transcript-pre">{
+  "status": "no_transcript_document_yet"
+}</pre>
+            </article>
+
+            <article class="panel subpanel">
+              <div class="panel-header">
+                <h3>MongoDB Query &amp; Trace Snapshots</h3>
+              </div>
+              <pre class="code-block mono code-sm" id="mongo-query-pre">// Loading MongoDB query...</pre>
+              <div class="traces-mini-list" id="traces-mini-list">
+                <p class="helper-inline">No LangSmith trace snapshots recorded yet.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Flow & Integration Map -->
+      <section
+        id="panel-flow"
+        class="tab-panel hidden"
+        role="tabpanel"
+        aria-labelledby="tab-flow"
+      >
+        <article class="panel subpanel">
+          <div class="panel-header">
+            <div>
+              <h3>Bounded Multi-Turn LangGraph Workflow (<span class="mono">interrupt()</span> + <span class="mono">Command(resume)</span>)</h3>
+              <p class="helper-inline">6-node stateful graph with checkpoint persistence, safety/DNC guardrails, and grounded RAG abstention</p>
+            </div>
+          </div>
+
+          <div class="diagram-container">
+            <svg
+              viewBox="0 0 960 290"
+              class="flow-svg"
+              role="img"
+              aria-label="LangGraph workflow diagram: Start to Calling Agent, Detail Agent, optional RAG Lookup, Decision Agent, then Human Handoff or Audit Finalize"
+            >
+              <defs>
+                <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+                </marker>
+                <marker id="arrow-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB" />
+                </marker>
+                <marker id="arrow-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" />
+                </marker>
+                <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E" />
+                </marker>
+              </defs>
+
+              <!-- Edges -->
+              <line x1="88" y1="115" x2="124" y2="115" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)" />
+              <line x1="278" y1="115" x2="318" y2="115" stroke="#2563EB" stroke-width="1.8" marker-end="url(#arrow-cobalt)" />
+              <!-- Calling -> Decision shortcut (No Answer / Wrong Key / DNC / Cancel) -->
+              <path d="M 201 155 L 201 232 L 605 232 L 605 157" fill="none" stroke="#D97706" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow-slate)" />
+              <text x="395" y="224" fill="#92400E" font-size="11" font-family="Fira Code, monospace" text-anchor="middle">no_answer / wrong_key / dnc / pure DTMF 2</text>
+
+              <!-- Detail -> RAG -->
+              <path d="M 398 75 L 398 42 L 456 42" fill="none" stroke="#2563EB" stroke-width="1.8" marker-end="url(#arrow-cobalt)" />
+              <text x="415" y="34" fill="#2563EB" font-size="10.5" font-family="Fira Code, monospace">FAQ question</text>
+
+              <!-- RAG -> Decision -->
+              <path d="M 594 42 L 620 42 L 620 73" fill="none" stroke="#2563EB" stroke-width="1.8" marker-end="url(#arrow-cobalt)" />
+
+              <!-- Detail -> Decision direct -->
+              <line x1="478" y1="115" x2="538" y2="115" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)" />
+
+              <!-- Decision -> Human Handoff -->
+              <path d="M 702 95 L 758 95 L 758 65 L 784 65" fill="none" stroke="#DC2626" stroke-width="1.8" marker-end="url(#arrow-crimson)" />
+              <text x="742" y="55" fill="#DC2626" font-size="10.5" font-family="Fira Code, monospace">needs_human</text>
+
+              <!-- Decision -> Audit Finalize -->
+              <path d="M 702 135 L 758 135 L 758 168 L 784 168" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arrow-teal)" />
+              <text x="742" y="186" fill="#0F766E" font-size="10.5" font-family="Fira Code, monospace">auto-resolved</text>
+
+              <!-- Nodes -->
+              <rect x="20" y="95" width="68" height="40" rx="6" fill="#0F172A" />
+              <text x="54" y="119" fill="#FFFFFF" font-size="12" font-weight="600" font-family="Fira Code, monospace" text-anchor="middle">START</text>
+
+              <rect x="128" y="75" width="150" height="80" rx="6" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8" />
+              <text x="203" y="102" fill="#0F172A" font-size="13" font-weight="700" font-family="Fira Sans, sans-serif" text-anchor="middle">Calling Agent</text>
+              <text x="203" y="121" fill="#475569" font-size="11" font-family="Fira Sans, sans-serif" text-anchor="middle">DNC check + DTMF 1/2/3</text>
+              <text x="203" y="140" fill="#2563EB" font-size="10.5" font-family="Fira Code, monospace" text-anchor="middle">interrupt(dtmf_or_speech)</text>
+
+              <rect x="322" y="75" width="156" height="80" rx="6" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8" />
+              <text x="400" y="102" fill="#0F172A" font-size="13" font-weight="700" font-family="Fira Sans, sans-serif" text-anchor="middle">Detail Agent</text>
+              <text x="400" y="121" fill="#475569" font-size="11" font-family="Fira Sans, sans-serif" text-anchor="middle">Groq 70B + Guardrails</text>
+              <text x="400" y="140" fill="#2563EB" font-size="10.5" font-family="Fira Code, monospace" text-anchor="middle">interrupt(clarify_if_vague)</text>
+
+              <rect x="460" y="14" width="134" height="56" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" />
+              <text x="527" y="38" fill="#0F172A" font-size="12.5" font-weight="700" font-family="Fira Sans, sans-serif" text-anchor="middle">RAG Lookup</text>
+              <text x="527" y="55" fill="#475569" font-size="10.5" font-family="Fira Sans, sans-serif" text-anchor="middle">BM25 + TF-IDF + 8B</text>
+
+              <rect x="542" y="75" width="160" height="80" rx="6" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.8" />
+              <text x="622" y="102" fill="#0F172A" font-size="13" font-weight="700" font-family="Fira Sans, sans-serif" text-anchor="middle">Decision Agent</text>
+              <text x="622" y="121" fill="#475569" font-size="11" font-family="Fira Sans, sans-serif" text-anchor="middle">PG Slot Lock + Waitlist</text>
+              <text x="622" y="140" fill="#0F766E" font-size="10.5" font-family="Fira Code, monospace" text-anchor="middle">SELECT ... FOR UPDATE</text>
+
+              <rect x="788" y="32" width="152" height="66" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.6" />
+              <text x="864" y="60" fill="#991B1B" font-size="12.5" font-weight="700" font-family="Fira Sans, sans-serif" text-anchor="middle">Human Handoff</text>
+              <text x="864" y="78" fill="#7F1D1D" font-size="10.5" font-family="Fira Sans, sans-serif" text-anchor="middle">Ticket + MongoDB Log</text>
+
+              <rect x="788" y="135" width="152" height="66" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6" />
+              <text x="864" y="163" fill="#0F766E" font-size="12.5" font-weight="700" font-family="Fira Sans, sans-serif" text-anchor="middle">Audit Finalize</text>
+              <text x="864" y="181" fill="#115E59" font-size="10.5" font-family="Fira Sans, sans-serif" text-anchor="middle">MongoDB + LangSmith</text>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Platform Integration Map -->
+        <div class="integration-grid" id="integration-map-container">
+          <article class="panel subpanel">
+            <div class="panel-header">
+              <h3>1. Voice &amp; Transport Channels</h3>
+              <span class="mono helper-inline">Swappable Adapters</span>
+            </div>
+            <ul class="arch-list">
+              <li><strong>Browser WebSocket (<span class="mono">/ws/calls/{visit_id}</span>):</strong> Bidirectional JSON turns driving Web Speech API ASR (`en-IN` / `hi-IN`), DTMF keypad, and SpeechSynthesis TTS.</li>
+              <li><strong>REST Simulation &amp; Batch:</strong> <span class="mono">POST /api/calls/start</span>, <span class="mono">/turn</span>, <span class="mono">/simulate</span>, and <span class="mono">POST /api/batch/run</span>.</li>
+              <li><strong>Telephony Adapter ABC:</strong> Passive Twilio TwiML (<span class="mono">POST /webhooks/telephony/voice</span>, <span class="mono">/dtmf</span>) + extensible <span class="mono">ExotelAdapter</span> interface.</li>
+            </ul>
+          </article>
+
+          <article class="panel subpanel">
+            <div class="panel-header">
+              <h3>2. Guardrails &amp; Two-Tier LLM Gateway</h3>
+              <span class="mono helper-inline">Groq + Circuit Breaker</span>
+            </div>
+            <ul class="arch-list">
+              <li><strong>Input Guardrails:</strong> Untrusted transcript isolation, prompt-injection redaction, PII phone masking, burning-smell hazard &amp; DNC detection.</li>
+              <li><strong>Reasoning Tier:</strong> <span class="mono">openai/gpt-oss-120b</span> via <span class="mono">with_structured_output(ExtractedCustomerDetails)</span> for EN / HI / Hinglish.</li>
+              <li><strong>Fast Tier &amp; Fallback:</strong> <span class="mono">openai/gpt-oss-20b</span> for grounded FAQ synthesis; 3-state circuit breaker falls back across providers to <span class="mono">LocalDeterministicChatModel</span>.</li>
+            </ul>
+          </article>
+
+          <article class="panel subpanel">
+            <div class="panel-header">
+              <h3>3. Dual-Database Persistence</h3>
+              <span class="mono helper-inline">PostgreSQL + MongoDB</span>
+            </div>
+            <ul class="arch-list">
+              <li><strong>PostgreSQL 16:</strong> ACID tables (<span class="mono">technicians</span>, <span class="mono">customers</span>, <span class="mono">visits</span>, <span class="mono">waiting_list</span>, <span class="mono">technician_schedule</span>) with partial unique index <span class="mono">uq_active_technician_slot</span>.</li>
+              <li><strong>MongoDB 7:</strong> Semi-structured <span class="mono">call_transcripts</span>, <span class="mono">extracted_details</span>, <span class="mono">agent_decision_logs</span>, and <span class="mono">langsmith_trace_snapshots</span>.</li>
+              <li><strong>Observability:</strong> LangSmith <span class="mono">@traceable</span> runs capturing latency, token cost (&le; $0.05/call), and error telemetry.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

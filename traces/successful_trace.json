@@ -1,0 +1,93 @@
+{
+  "trace_type": "success",
+  "trace_id": "ls-68c1c9661c6c",
+  "session_id": "sess-v010-220efc",
+  "langsmith_project": "repair-voice-ai-agent",
+  "visit_id": "V010",
+  "status": "success",
+  "extracted_details": {
+    "intent_status": "confirmed",
+    "appliance_problem": "split AC thanda nahi kar raha hai",
+    "address_landmark": "Sector 18 market ke paas",
+    "preferred_time_slot": "09:00-11:00",
+    "raw_time_phrase": "subah 9 se 11 baje",
+    "slot_clarity": "explicit",
+    "language_detected": "hinglish",
+    "urgency_level": "normal",
+    "safety_hazard": false,
+    "do_not_call": false,
+    "customer_question": null,
+    "needs_clarification": false,
+    "clarification_reason": null,
+    "confidence": 0.95
+  },
+  "decision_result": {
+    "final_status": "confirmed",
+    "assigned_technician_id": "T3",
+    "assigned_technician_name": "Anita Verma",
+    "assigned_slot": "09:00-11:00",
+    "slot_freed": false,
+    "needs_human": false,
+    "human_priority": "none",
+    "handoff_reason": null,
+    "decision_reason": "Customer confirmed visit (hinglish); problem and landmark captured for 09:00-11:00.",
+    "available_alternatives": [],
+    "waitlist_promotions": []
+  },
+  "llm_telemetry": {
+    "model": "groq:openai/gpt-oss-120b",
+    "tier": "reasoning",
+    "fallback_used": false,
+    "latency_ms": 910.31,
+    "estimated_cost_usd": 0.0006,
+    "circuit_open": false,
+    "consecutive_failures": 0,
+    "prompt_injection_flagged": false
+  },
+  "transcript_turns": [
+    {
+      "speaker": "agent",
+      "stage": "calling_agent",
+      "text": "Hello Amitabh Tiwari, this is HomeCare Appliance Repair calling about your AC visit scheduled for tomorrow (2026-12-28, 09:00-11:00). Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule."
+    },
+    {
+      "speaker": "customer",
+      "stage": "calling_agent",
+      "dtmf": "1",
+      "text": "[Pressed 1]"
+    },
+    {
+      "speaker": "agent",
+      "stage": "calling_agent",
+      "text": "Thank you for confirming! Please tell me the appliance problem, a nearby address landmark, and confirm if your preferred time slot works (English or Hindi)."
+    },
+    {
+      "speaker": "customer",
+      "stage": "detail_agent",
+      "text": "Haan bhaiya confirm hai, split AC thanda nahi kar raha hai, Sector 18 market ke paas, subah 9 se 11 baje aa jao."
+    }
+  ],
+  "mongo_trace_snapshot": {
+    "trace_id": "ls-68c1c9661c6c",
+    "session_id": "sess-v010-220efc",
+    "visit_id": "V010",
+    "case_label": "LangSmith Trace 1: Successful Hinglish Confirmation",
+    "status": "success",
+    "response_text": "Confirmed! Technician Anita Verma will visit tomorrow during 09:00-11:00.",
+    "decision_reason": "Customer confirmed visit (hinglish); problem and landmark captured for 09:00-11:00.",
+    "budget": {
+      "max_cost_per_call_usd": 0.05,
+      "llm_telemetry": {
+        "model": "groq:openai/gpt-oss-120b",
+        "tier": "reasoning",
+        "fallback_used": false,
+        "latency_ms": 910.31,
+        "estimated_cost_usd": 0.0006,
+        "circuit_open": false,
+        "consecutive_failures": 0,
+        "prompt_injection_flagged": false
+      }
+    },
+    "created_at": "2026-12-27T03:57:07.229957+00:00"
+  }
+}

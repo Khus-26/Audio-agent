@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" role="img" aria-labelledby="title desc">
+  <title id="title">HomeCare Voice AI Platform Integration Architecture</title>
+  <desc id="desc">Layered architecture showing Booking Platform, Telephony Webhooks, FastAPI Guardrails, LangGraph Workflow, LLM Gateway, Hybrid RAG, PostgreSQL, and MongoDB.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+    </marker>
+    <style>
+      .bg { fill: #F7F6F2; }
+      .panel { fill: #FFFFFF; stroke: #D6D3C9; stroke-width: 1.5; rx: 12; }
+      .panel-blue { fill: #EFF6FF; stroke: #93C5FD; stroke-width: 1.5; rx: 10; }
+      .panel-teal { fill: #F0FDFA; stroke: #5EEAD4; stroke-width: 1.5; rx: 10; }
+      .panel-amber { fill: #FFFBEB; stroke: #FCD34D; stroke-width: 1.5; rx: 10; }
+      .panel-red { fill: #FEF2F2; stroke: #FCA5A5; stroke-width: 1.5; rx: 10; }
+      .h1 { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 22px; font-weight: 700; fill: #181A1F; }
+      .subtitle { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; fill: #525866; }
+      .sec-label { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; fill: #475569; }
+      .box-title { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; font-weight: 700; fill: #181A1F; }
+      .box-body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 12px; fill: #334155; }
+      .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; fill: #1E293B; }
+      .badge-blue { fill: #1D4ED8; }
+      .badge-teal { fill: #0F766E; }
+      .badge-amber { fill: #B45309; }
+      .badge-red { fill: #B91C1C; }
+      .badge-text { font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; font-size: 10px; font-weight: 700; fill: #FFFFFF; }
+      .line { stroke: #475569; stroke-width: 1.8; fill: none; }
+      .line-blue { stroke: #1D4ED8; stroke-width: 1.8; fill: none; }
+      .line-red { stroke: #B91C1C; stroke-width: 1.8; fill: none; stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1200" height="760" class="bg"/>
+
+  <!-- Header -->
+  <text x="40" y="42" class="h1">HomeCare Voice AI Agent — Platform Integration Architecture</text>
+  <text x="40" y="64" class="subtitle">Sidecar integration with Existing Booking Platform via REST APIs, WebSockets, Telephony Webhooks, LangGraph, PostgreSQL 16 &amp; MongoDB 7</text>
+
+  <!-- LAYER 1: EXTERNAL PLATFORMS & CHANNELS -->
+  <text x="40" y="96" class="sec-label">1. Existing Booking Platform &amp; Voice Transport Channels</text>
+
+  <rect x="40" y="106" width="350" height="96" class="panel"/>
+  <rect x="54" y="118" width="98" height="18" rx="4" class="badge-blue"/>
+  <text x="62" y="131" class="badge-text">HOST PLATFORM</text>
+  <text x="160" y="132" class="box-title">Booking &amp; CRM System</text>
+  <text x="54" y="154" class="box-body">Triggers confirmation waves &amp; consumes outcomes</text>
+  <text x="54" y="174" class="mono">POST /api/batch/run | Outbound Webhooks</text>
+  <text x="54" y="191" class="mono">GET /api/schedule | GET /api/handoffs</text>
+
+  <rect x="425" y="106" width="350" height="96" class="panel"/>
+  <rect x="439" y="118" width="84" height="18" rx="4" class="badge-blue"/>
+  <text x="447" y="131" class="badge-text">TELEPHONY</text>
+  <text x="532" y="132" class="box-title">Twilio / Exotel Webhook Adapter</text>
+  <text x="439" y="154" class="box-body">Normalized DTMF &amp; speech gather callbacks (TwiML)</text>
+  <text x="439" y="174" class="mono">POST /webhooks/telephony/voice</text>
+  <text x="439" y="191" class="mono">POST /webhooks/telephony/dtmf</text>
+
+  <rect x="810" y="106" width="350" height="96" class="panel"/>
+  <rect x="824" y="118" width="98" height="18" rx="4" class="badge-teal"/>
+  <text x="832" y="131" class="badge-text">DISPATCH UI</text>
+  <text x="930" y="132" class="box-title">Browser Voice &amp; Text Simulator</text>
+  <text x="824" y="154" class="box-body">Web Speech ASR/TTS + DTMF keypad + 8-case presets</text>
+  <text x="824" y="174" class="mono">WS /ws/calls/{visit_id} (EN / HI / Hinglish)</text>
+  <text x="824" y="191" class="mono">POST /api/calls/start &amp; /turn</text>
+
+  <!-- Arrows Layer 1 -> Layer 2 -->
+  <path d="M 215 202 L 215 236" class="line-blue" marker-end="url(#arrow-blue)"/>
+  <path d="M 600 202 L 600 236" class="line-blue" marker-end="url(#arrow-blue)"/>
+  <path d="M 985 202 L 985 236" class="line-blue" marker-end="url(#arrow-blue)"/>
+
+  <!-- LAYER 2: API GATEWAY & GUARDRAILS -->
+  <rect x="40" y="238" width="1120" height="72" class="panel-blue"/>
+  <text x="58" y="261" class="sec-label">2. FastAPI Gateway, Identity &amp; Safety Guardrails</text>
+  <text x="58" y="283" class="box-title">Pydantic Validation  |  Pre-Call DNC Gate  |  Prompt-Injection Redaction  |  PII Phone Masking  |  trace_id</text>
+  <text x="58" y="300" class="mono">Untrusted transcript framing | Bilingual EN/Devanagari/Hinglish detection | DNC &amp; burning-smell pre-screening</text>
+
+  <!-- Arrow Layer 2 -> Layer 3 -->
+  <path d="M 600 310 L 600 342" class="line" marker-end="url(#arrow)"/>
+
+  <!-- LAYER 3: LANGGRAPH WORKFLOW -->
+  <rect x="40" y="344" width="1120" height="148" class="panel"/>
+  <text x="58" y="367" class="sec-label">3. Stateful Multi-Agent LangGraph Orchestrator (PostgresSaver / MemorySaver Checkpointing)</text>
+
+  <!-- Graph Nodes -->
+  <rect x="58" y="384" width="168" height="86" class="panel-blue"/>
+  <text x="72" y="407" class="mono">calling_agent</text>
+  <text x="72" y="427" class="box-body">DNC check, DTMF 1/2/3,</text>
+  <text x="72" y="443" class="box-body">wrong-key retry (Case 1),</text>
+  <text x="72" y="459" class="box-body">no_answer (Case 2)</text>
+
+  <path d="M 226 427 L 254 427" class="line" marker-end="url(#arrow)"/>
+
+  <rect x="256" y="384" width="184" height="86" class="panel-blue"/>
+  <text x="270" y="407" class="mono">detail_agent</text>
+  <text x="270" y="427" class="box-body">Structured JSON extraction,</text>
+  <text x="270" y="443" class="box-body">reversal override (Case 3),</text>
+  <text x="270" y="459" class="box-body">ambiguous/safety/DNC cues</text>
+
+  <path d="M 440 427 L 468 427" class="line" marker-end="url(#arrow)"/>
+
+  <rect x="470" y="384" width="174" height="86" class="panel-amber"/>
+  <text x="484" y="407" class="mono">rag_lookup</text>
+  <text x="484" y="427" class="box-body">Hybrid BM25 + TF-IDF,</text>
+  <text x="484" y="443" class="box-body">cited FAQ answers,</text>
+  <text x="484" y="459" class="box-body">strict cost abstention (C7)</text>
+
+  <path d="M 644 427 L 672 427" class="line" marker-end="url(#arrow)"/>
+
+  <rect x="674" y="384" width="194" height="86" class="panel-teal"/>
+  <text x="688" y="407" class="mono">decision_agent</text>
+  <text x="688" y="427" class="box-body">Slot lock &amp; capacity check,</text>
+  <text x="688" y="443" class="box-body">waitlist promotion (C3/C8),</text>
+  <text x="688" y="459" class="box-body">alternatives when full (C5)</text>
+
+  <path d="M 868 410 L 908 398" class="line-red" marker-end="url(#arrow-red)"/>
+  <path d="M 868 446 L 908 456" class="line" marker-end="url(#arrow)"/>
+
+  <rect x="910" y="376" width="232" height="44" class="panel-red"/>
+  <text x="924" y="396" class="mono">human_handoff</text>
+  <text x="924" y="412" class="box-body">Priority tickets (critical/high/med)</text>
+
+  <rect x="910" y="432" width="232" height="44" class="panel-teal"/>
+  <text x="924" y="452" class="mono">audit_finalize</text>
+  <text x="924" y="468" class="box-body">Commit confirmed visit &amp; audit log</text>
+
+  <!-- Arrows Layer 3 -> Layer 4 -->
+  <path d="M 290 492 L 290 524" class="line" marker-end="url(#arrow)"/>
+  <path d="M 555 492 L 555 524" class="line" marker-end="url(#arrow)"/>
+  <path d="M 890 492 L 890 524" class="line" marker-end="url(#arrow)"/>
+
+  <!-- LAYER 4: AI SERVICES & DUAL DATABASE -->
+  <text x="40" y="518" class="sec-label">4. LLM Gateway, Knowledge Base &amp; Dual Persistence Layer</text>
+
+  <!-- LLM Gateway + RAG + LangSmith -->
+  <rect x="40" y="528" width="356" height="196" class="panel-amber"/>
+  <rect x="56" y="542" width="118" height="18" rx="4" class="badge-amber"/>
+  <text x="64" y="555" class="badge-text">LLM GATEWAY &amp; RAG</text>
+  <text x="184" y="556" class="box-title">Resilient Model Routing</text>
+  <text x="56" y="582" class="box-body">- Primary: Groq (70b extraction, 8b RAG)</text>
+  <text x="56" y="601" class="box-body">- Timeout 15s, max retries 2, ceiling $0.05</text>
+  <text x="56" y="620" class="box-body">- Circuit breaker -> LocalDeterministicModel</text>
+  <text x="56" y="639" class="box-body">- strict_fail_on_error -> HTTP 502 + error trace</text>
+  <text x="56" y="662" class="box-title">Knowledge &amp; Observability</text>
+  <text x="56" y="682" class="mono">data/faq_and_pricing.md (Devanagari-safe)</text>
+  <text x="56" y="700" class="mono">LangSmith @traceable (Success &amp; Error runs)</text>
+
+  <!-- PostgreSQL -->
+  <rect x="422" y="528" width="366" height="196" class="panel-teal"/>
+  <rect x="438" y="542" width="104" height="18" rx="4" class="badge-teal"/>
+  <text x="446" y="555" class="badge-text">POSTGRESQL 16</text>
+  <text x="550" y="556" class="box-title">ACID Schedule &amp; Compliance</text>
+  <text x="438" y="582" class="mono">technicians | customers (do_not_call)</text>
+  <text x="438" y="602" class="mono">visits | waiting_list | call_responses</text>
+  <text x="438" y="622" class="mono">technician_schedule (3 techs x 4 slots)</text>
+  <text x="438" y="650" class="box-title">Zero Double-Booking Guarantee</text>
+  <text x="438" y="670" class="mono">UNIQUE uq_active_technician_slot</text>
+  <text x="438" y="688" class="box-body">Row-level SELECT FOR UPDATE transactions</text>
+  <text x="438" y="706" class="box-body">Waitlist fills strictly released slots</text>
+
+  <!-- MongoDB -->
+  <rect x="814" y="528" width="346" height="196" class="panel"/>
+  <rect x="830" y="542" width="88" height="18" rx="4" class="badge-blue"/>
+  <text x="838" y="555" class="badge-text">MONGODB 7</text>
+  <text x="928" y="556" class="box-title">Dialogue &amp; Handoff Store</text>
+  <text x="830" y="582" class="mono">call_transcripts (masked phones)</text>
+  <text x="830" y="602" class="mono">extracted_details (JSON + telemetry)</text>
+  <text x="830" y="622" class="mono">agent_decision_logs (needs_human idx)</text>
+  <text x="830" y="642" class="mono">langsmith_trace_snapshots</text>
+  <text x="830" y="670" class="box-title">Why Document Store</text>
+  <text x="830" y="690" class="box-body">Variable-length multilingual turns, nested</text>
+  <text x="830" y="707" class="box-body">RAG citations &amp; evolving escalation payloads</text>
+</svg>

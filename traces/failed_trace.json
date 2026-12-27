@@ -1,0 +1,19 @@
+{
+  "trace_type": "error",
+  "trace_id": "ls-921e14ed2ac9",
+  "session_id": "sess-v009-4134b8",
+  "langsmith_project": "repair-voice-ai-agent",
+  "visit_id": "V009",
+  "status": "error",
+  "error": "TimeoutError: Simulated upstream LLM gateway timeout after 15.0s (circuit-breaker failure trace demo).",
+  "mongo_trace_snapshot": {
+    "trace_id": "ls-921e14ed2ac9",
+    "session_id": "sess-v009-4134b8",
+    "visit_id": "V009",
+    "case_label": "LangSmith Trace 2: Failed Upstream LLM Timeout",
+    "status": "error",
+    "error_type": "TimeoutError",
+    "error": "Simulated upstream LLM gateway timeout after 15.0s (circuit-breaker failure trace demo).",
+    "created_at": "2026-12-27T03:57:07.327973+00:00"
+  }
+}
